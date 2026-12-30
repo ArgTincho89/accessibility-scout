@@ -2,6 +2,8 @@
 
 A crawler that inventories a website. Give it one URL, and it walks every page inside that URL's scope, recording the presence or absence of **66 element categories** per page in a `.json` report.
 
+Already know which pages matter? **List mode** (`--only` or `--urls-file`) visits exactly the URLs you give it and discovers nothing, with the same 66 categories and the same report.
+
 This is not an accessibility auditor. It does not compute scores, WCAG conformance, or PASS/FAIL. It inventories what is there.
 
 ---
@@ -75,8 +77,10 @@ python QASpider-script.py "https://www.helbreathargentina.com/" --output "report
 | Option | Default | Purpose |
 | --- | --- | --- |
 | `--output` | `inventory.json` | Path of the `.json` file to write. |
-| `--depth` | no limit | How many path segments below the start URL to follow. |
-| `--max-pages` | no cap | Emergency page cap. |
+| `--depth` | no limit | Crawl mode: how many path segments below the start URL to follow. |
+| `--max-pages` | no cap | Crawl mode: emergency page cap. |
+| `--only` | off | List mode: audit only the URLs given. See [List mode](#list-mode-audit-only-the-urls-you-give-it). |
+| `--urls-file` | none | List mode: read URLs from a `.txt` or `.json` file. Implies `--only`. |
 | `--timeout` | `30000` | Navigation timeout in milliseconds. |
 
 `--max-depth` is accepted as an alias for `--depth`. The report always reports the value under `stats.maxDepth`.
@@ -132,6 +136,42 @@ python QASpider-script.py "https://example.com/demo/" --depth 1
 | `stats.complete` | `false` | There is unexplored territory. |
 
 So `depthSuppressed` is a frontier count, not a count of everything below it. If you need to know how much is left, compare `stats.discovered` against the number of `pages` records.
+
+---
+
+## List mode: audit only the URLs you give it
+
+`--only` turns the crawler off. The run visits exactly the URLs on the command line, in that order, and nothing else: no link following, no `robots.txt`, no sitemaps. A page with five hundred links yields one record.
+
+```bash
+python QASpider-script.py --only   "https://www.example.com/"   "https://www.example.com/en/contact"   --output "audit.json"
+```
+
+`--urls-file` reads the list from a file and implies `--only`. Positional URLs and the file are combined, positional first. Duplicates collapse to their first occurrence.
+
+```bash
+python QASpider-script.py --urls-file "urls.txt" --output "audit.json"
+```
+
+| File | Format |
+| --- | --- |
+| `.txt` | One URL per line. Blank lines and lines starting with `#` are skipped. |
+| `.json` | A bare array of strings, or an object with a `urls` (or `requestedUrls`) array, so a previous report can be fed back in. |
+
+A malformed list file stops the run with exit code `1` and a minimal report, rather than silently auditing less than you asked for. A single unusable entry (`mailto:`, a typo) does not: it becomes an `agent-check` record with `Requested URL is not a valid HTTP or HTTPS URL.` and the rest of the list is still audited.
+
+What changes compared with crawl mode:
+
+| | Crawl mode | List mode |
+| --- | --- | --- |
+| Input | One start URL | Any number of URLs |
+| Discovery | Links, `robots.txt`, sitemaps | **None** |
+| `--depth` / `--max-pages` | Supported | Rejected |
+| Redirects | Same origin and inside the scope only | Followed across origins (up to 10 hops); the record is keyed by the final URL |
+| Client-side navigation away from the page | Not applicable | Aborted and reported as `Unexpected main-frame navigation was blocked.` |
+| Report | — | Adds `requestedUrls`, the authoritative list of what was asked for, in order |
+
+The stats key set is identical in both modes. In list mode `maxPages`, `maxDepth` are always `null`, `pending` and `depthSuppressed` are always `0`, `issues` is always `[]`, and `truncated` is `true` only when the browser-recovery budget ran out. Compare `discovered` with `processed` to see which requested URLs were never reached.
 
 ---
 
@@ -331,11 +371,13 @@ QASpider-script/
 ├── QASpider-script.py    # entrypoint
 ├── qaspider/
 │   ├── cli.py            # arguments and JSON output
-│   ├── crawl.py          # engine: queue, scope, redirects, recovery
+│   ├── crawl.py          # crawl mode: queue, scope, redirects, recovery
+│   ├── url_list.py       # list mode: explicit URLs, no discovery
 │   ├── inventory.py      # the 66 categories
 │   └── urls.py           # normalization and scope comparison
 ├── tests/
-│   └── test_crawler.py   # 51 tests
+│   ├── test_crawler.py   # crawl mode
+│   └── test_url_list.py  # list mode
 ├── requirements.txt
 └── .gitignore
 ```
@@ -346,7 +388,7 @@ QASpider-script/
 python -m unittest discover -s tests
 ```
 
-All 51 tests run against a local server and never touch a public site.
+All 121 tests run against a local server and never touch a public site.
 
 ## Use as a library
 
@@ -357,6 +399,14 @@ result = crawl_site("https://www.example.com/", max_pages=50)
 for page in result["pages"]:
     if "elements" in page:
         print(page["url"], page["elements"]["h1"])
+```
+
+List mode is `audit_urls`:
+
+```python
+from qaspider import audit_urls
+
+result = audit_urls(["https://www.example.com/", "https://www.example.com/en"])
 ```
 
 ## License
