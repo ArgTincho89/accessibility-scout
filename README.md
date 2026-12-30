@@ -1,6 +1,6 @@
-# QASpider
+# a11y-scout
 
-A crawler that inventories a website. Give it one URL, and it walks every page inside that URL's scope, recording the presence or absence of **66 element categories** per page in a `.json` report.
+The reconnaissance before an accessibility audit: a crawler that maps a site and inventories its components per URL. Give it one URL, and it walks every page inside that URL's scope, recording the presence or absence of **66 element categories** per page in a `.json` report.
 
 Already know which pages matter? **List mode** (`--only` or `--urls-file`) visits exactly the URLs you give it and discovers nothing, with the same 66 categories and the same report.
 
@@ -40,8 +40,8 @@ Comparison is segment-based, so `/demo/mars` never captures `/demo/marsx`. **Que
 ## Installation
 
 ```bash
-git clone https://github.com/ArgTincho89/QASpider-script.git
-cd QASpider-script
+git clone https://github.com/ArgTincho89/a11y-scout.git
+cd a11y-scout
 pip install -r requirements.txt
 playwright install chromium
 ```
@@ -144,7 +144,7 @@ So `depthSuppressed` is a frontier count, not a count of everything below it. If
 `--only` turns the crawler off. The run visits exactly the URLs on the command line, in that order, and nothing else: no link following, no `robots.txt`, no sitemaps. A page with five hundred links yields one record.
 
 ```bash
-python QASpider-script.py --only   "https://www.example.com/"   "https://www.example.com/en/contact"   --output "audit.json"
+python QASpider-script.py --only "https://www.example.com/" "https://www.example.com/en/contact" --output "audit.json"
 ```
 
 `--urls-file` reads the list from a file and implies `--only`. Positional URLs and the file are combined, positional first. Duplicates collapse to their first occurrence.
@@ -367,7 +367,7 @@ Only the same origin is followed (same scheme, host, and effective port). Redire
 ## Project layout
 
 ```
-QASpider-script/
+a11y-scout/
 ├── QASpider-script.py    # entrypoint
 ├── qaspider/
 │   ├── cli.py            # arguments and JSON output
