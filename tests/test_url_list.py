@@ -21,8 +21,8 @@ from unittest.mock import patch
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page
 
-from qaspider.cli import build_parser, main, read_urls_file
-from qaspider.url_list import (
+from accessibility_scout.cli import build_parser, main, read_urls_file
+from accessibility_scout.url_list import (
     INVALID_URL_REASON,
     MAX_BROWSER_RECOVERIES,
     MAX_DOCUMENT_BYTES,
@@ -33,8 +33,8 @@ from qaspider.url_list import (
     normalize_requests,
     requested_identities,
 )
-from qaspider.inventory import CANONICAL_INVENTORY_KEYS, INVENTORY_KEYS, empty_inventory
-from qaspider.urls import normalize_redirect_url, normalize_url
+from accessibility_scout.inventory import CANONICAL_INVENTORY_KEYS, INVENTORY_KEYS, empty_inventory
+from accessibility_scout.urls import normalize_redirect_url, normalize_url
 
 # One byte larger than the document bound, so the smallest honest oversize case
 # is exercised without shipping megabytes of fixture data.
@@ -471,14 +471,14 @@ class CliArgumentTests(unittest.TestCase):
         # would promise a discovery behaviour list mode does not have.
         for flag in ("--depth", "--max-depth", "--max-pages"):
             with self.subTest(flag=flag):
-                with patch("qaspider.cli.audit_urls") as audit:
+                with patch("accessibility_scout.cli.audit_urls") as audit:
                     with self.assertRaises(SystemExit):
                         with contextlib.redirect_stderr(io.StringIO()):
                             main(["--only", "http://example.test/", flag, "1"])
                 audit.assert_not_called()
 
     def test_crawl_mode_rejects_more_than_one_url(self):
-        with patch("qaspider.cli.crawl_site") as crawl:
+        with patch("accessibility_scout.cli.crawl_site") as crawl:
             with self.assertRaises(SystemExit):
                 with contextlib.redirect_stderr(io.StringIO()):
                     main(["http://example.test/one", "http://example.test/two"])
@@ -515,7 +515,7 @@ class CliArgumentTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             output_path = Path(directory) / "audit.json"
-            with patch("qaspider.cli.audit_urls", return_value=result) as audit:
+            with patch("accessibility_scout.cli.audit_urls", return_value=result) as audit:
                 exit_code = main([
                     "--only", "https://example.test/one", "--output", str(output_path)
                 ])
@@ -536,7 +536,7 @@ class CliArgumentTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output_path = Path(directory) / "audit.json"
             stderr = io.StringIO()
-            with patch("qaspider.cli.audit_urls", side_effect=failure):
+            with patch("accessibility_scout.cli.audit_urls", side_effect=failure):
                 with contextlib.redirect_stderr(stderr):
                     exit_code = main([
                         "--only",
@@ -702,7 +702,7 @@ class PlaywrightEnvironmentTests(unittest.TestCase):
 
         with patch.dict(os.environ):
             os.environ.pop("NODE_USE_SYSTEM_CA", None)
-            with patch("qaspider.url_list.sync_playwright", return_value=PlaywrightContext()):
+            with patch("accessibility_scout.url_list.sync_playwright", return_value=PlaywrightContext()):
                 with _playwright_driver():
                     self.assertEqual(os.environ.get("NODE_USE_SYSTEM_CA"), "1")
 
@@ -722,7 +722,7 @@ class PlaywrightEnvironmentTests(unittest.TestCase):
                 observations.append(("close", os.environ.get("NODE_USE_SYSTEM_CA")))
 
         with patch.dict(os.environ, {"NODE_USE_SYSTEM_CA": "0"}):
-            with patch("qaspider.url_list.sync_playwright", return_value=PlaywrightContext()):
+            with patch("accessibility_scout.url_list.sync_playwright", return_value=PlaywrightContext()):
                 with _playwright_driver():
                     self.assertEqual(os.environ.get("NODE_USE_SYSTEM_CA"), "0")
 
@@ -1284,7 +1284,7 @@ class AuditorTests(unittest.TestCase):
             "Request failed. Call log: Cookie: COOKIE_CANARY_DO_NOT_LEAK; "
             "Authorization: Bearer AUTHORIZATION_CANARY_DO_NOT_LEAK"
         )
-        with patch("qaspider.url_list._fetch_document", side_effect=error):
+        with patch("accessibility_scout.url_list._fetch_document", side_effect=error):
             result = audit_urls([self._url("/sanitized-error")], timeout_ms=15_000)
 
         serialized_result = json.dumps(result)
@@ -1356,7 +1356,7 @@ class AuditorTests(unittest.TestCase):
         original_launch = None
 
         # Count launches without stubbing any behaviour the audit depends on.
-        from qaspider.url_list import _BrowserSession
+        from accessibility_scout.url_list import _BrowserSession
 
         original_launch = _BrowserSession.start
 
@@ -1373,7 +1373,7 @@ class AuditorTests(unittest.TestCase):
         self.assertEqual(len(launches), 1)
 
     def test_empty_url_list_returns_a_report_without_launching_a_browser(self):
-        with patch("qaspider.url_list._playwright_driver", side_effect=AssertionError(
+        with patch("accessibility_scout.url_list._playwright_driver", side_effect=AssertionError(
             "an empty list must not start a browser"
         )):
             result = audit_urls([])

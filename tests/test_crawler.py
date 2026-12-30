@@ -16,8 +16,8 @@ from unittest.mock import patch
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page
 
-from qaspider.cli import build_parser, main
-from qaspider.crawl import (
+from accessibility_scout.cli import build_parser, main
+from accessibility_scout.crawl import (
     MAX_BROWSER_RECOVERIES,
     MAX_DOCUMENT_BYTES,
     STOP_BROWSER_RECOVERY_BUDGET,
@@ -25,8 +25,8 @@ from qaspider.crawl import (
     build_element_index,
     crawl_site,
 )
-from qaspider.inventory import CANONICAL_INVENTORY_KEYS, INVENTORY_KEYS, empty_inventory
-from qaspider.urls import normalize_redirect_url, normalize_url, same_origin
+from accessibility_scout.inventory import CANONICAL_INVENTORY_KEYS, INVENTORY_KEYS, empty_inventory
+from accessibility_scout.urls import normalize_redirect_url, normalize_url, same_origin
 
 # One byte larger than the document bound, so the smallest honest oversize case
 # is exercised without shipping megabytes of fixture data.
@@ -576,7 +576,7 @@ class CrawlerCliTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             output_path = f"{directory}/inventory.json"
-            with patch("qaspider.cli.crawl_site", return_value=result):
+            with patch("accessibility_scout.cli.crawl_site", return_value=result):
                 exit_code = main(["https://example.test/", "--output", output_path])
 
             with open(output_path, encoding="utf-8") as output_file:
@@ -599,7 +599,7 @@ class CrawlerCliTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output_path = f"{directory}/inventory.json"
             stderr = io.StringIO()
-            with patch("qaspider.cli.crawl_site", side_effect=failure):
+            with patch("accessibility_scout.cli.crawl_site", side_effect=failure):
                 with contextlib.redirect_stderr(stderr):
                     exit_code = main(["https://example.test/", "--output", output_path])
 
@@ -633,7 +633,7 @@ class PlaywrightEnvironmentTests(unittest.TestCase):
 
         with patch.dict(os.environ):
             os.environ.pop("NODE_USE_SYSTEM_CA", None)
-            with patch("qaspider.crawl.sync_playwright", return_value=PlaywrightContext()):
+            with patch("accessibility_scout.crawl.sync_playwright", return_value=PlaywrightContext()):
                 with _playwright_driver():
                     self.assertEqual(os.environ.get("NODE_USE_SYSTEM_CA"), "1")
 
@@ -653,7 +653,7 @@ class PlaywrightEnvironmentTests(unittest.TestCase):
                 observations.append(("close", os.environ.get("NODE_USE_SYSTEM_CA")))
 
         with patch.dict(os.environ, {"NODE_USE_SYSTEM_CA": "0"}):
-            with patch("qaspider.crawl.sync_playwright", return_value=PlaywrightContext()):
+            with patch("accessibility_scout.crawl.sync_playwright", return_value=PlaywrightContext()):
                 with _playwright_driver():
                     self.assertEqual(os.environ.get("NODE_USE_SYSTEM_CA"), "0")
 
@@ -806,7 +806,7 @@ class CrawlerTests(unittest.TestCase):
             "Request failed. Call log: Cookie: COOKIE_CANARY_DO_NOT_LEAK; "
             "Authorization: Bearer AUTHORIZATION_CANARY_DO_NOT_LEAK"
         )
-        with patch("qaspider.crawl._fetch_same_origin_response", side_effect=error):
+        with patch("accessibility_scout.crawl._fetch_same_origin_response", side_effect=error):
             result = crawl_site(
                 self.start_url.rstrip("/") + "/sanitized-error",
                 max_pages=1,

@@ -1,4 +1,4 @@
-# a11y-scout
+# accessibility-scout
 
 The reconnaissance before an accessibility audit: a crawler that maps a site and inventories its components per URL. Give it one URL, and it walks every page inside that URL's scope, recording the presence or absence of **66 element categories** per page in a `.json` report.
 
@@ -40,8 +40,8 @@ Comparison is segment-based, so `/demo/mars` never captures `/demo/marsx`. **Que
 ## Installation
 
 ```bash
-git clone https://github.com/ArgTincho89/a11y-scout.git
-cd a11y-scout
+git clone https://github.com/ArgTincho89/accessibility-scout.git
+cd accessibility-scout
 pip install -r requirements.txt
 playwright install chromium
 ```
@@ -55,7 +55,7 @@ playwright install chromium
 ### The basic command
 
 ```bash
-python QASpider-script.py "https://www.example.com/" --output "inventory.json"
+python accessibility-scout.py "https://www.example.com/" --output "inventory.json"
 ```
 
 That is the whole interface: **one URL and one output file**. The report lands in `inventory.json`.
@@ -63,13 +63,13 @@ That is the whole interface: **one URL and one output file**. The report lands i
 On Windows with the Python launcher:
 
 ```powershell
-py -3.12 .\QASpider-script.py "https://www.example.com/" --output ".\inventory.json"
+py -3.12 .\accessibility-scout.py "https://www.example.com/" --output ".\inventory.json"
 ```
 
 ### A real run (bounded, good for a first try)
 
 ```bash
-python QASpider-script.py "https://www.helbreathargentina.com/" --output "report.json" --max-pages 20
+python accessibility-scout.py "https://www.helbreathargentina.com/" --output "report.json" --max-pages 20
 ```
 
 ### Options
@@ -105,7 +105,7 @@ Given the start URL `https://example.com/`:
 
 ```bash
 # First two levels only
-python QASpider-script.py "https://example.com/" --depth 2 --output "shallow.json"
+python accessibility-scout.py "https://example.com/" --depth 2 --output "shallow.json"
 ```
 
 ### Depth is counted from the start URL, not from the domain root
@@ -113,7 +113,7 @@ python QASpider-script.py "https://example.com/" --depth 2 --output "shallow.jso
 With a start URL that already has a path, the segments below **that** path are what count:
 
 ```bash
-python QASpider-script.py "https://example.com/demo/" --depth 1
+python accessibility-scout.py "https://example.com/demo/" --depth 1
 ```
 
 | Depth | Pages inventoried |
@@ -144,13 +144,13 @@ So `depthSuppressed` is a frontier count, not a count of everything below it. If
 `--only` turns the crawler off. The run visits exactly the URLs on the command line, in that order, and nothing else: no link following, no `robots.txt`, no sitemaps. A page with five hundred links yields one record.
 
 ```bash
-python QASpider-script.py --only "https://www.example.com/" "https://www.example.com/en/contact" --output "audit.json"
+python accessibility-scout.py --only "https://www.example.com/" "https://www.example.com/en/contact" --output "audit.json"
 ```
 
 `--urls-file` reads the list from a file and implies `--only`. Positional URLs and the file are combined, positional first. Duplicates collapse to their first occurrence.
 
 ```bash
-python QASpider-script.py --urls-file "urls.txt" --output "audit.json"
+python accessibility-scout.py --urls-file "urls.txt" --output "audit.json"
 ```
 
 | File | Format |
@@ -367,9 +367,9 @@ Only the same origin is followed (same scheme, host, and effective port). Redire
 ## Project layout
 
 ```
-a11y-scout/
-├── QASpider-script.py    # entrypoint
-├── qaspider/
+accessibility-scout/
+├── accessibility-scout.py # entrypoint
+├── accessibility_scout/
 │   ├── cli.py            # arguments and JSON output
 │   ├── crawl.py          # crawl mode: queue, scope, redirects, recovery
 │   ├── url_list.py       # list mode: explicit URLs, no discovery
@@ -393,7 +393,7 @@ All 121 tests run against a local server and never touch a public site.
 ## Use as a library
 
 ```python
-from qaspider import crawl_site
+from accessibility_scout import crawl_site
 
 result = crawl_site("https://www.example.com/", max_pages=50)
 for page in result["pages"]:
@@ -404,7 +404,7 @@ for page in result["pages"]:
 List mode is `audit_urls`:
 
 ```python
-from qaspider import audit_urls
+from accessibility_scout import audit_urls
 
 result = audit_urls(["https://www.example.com/", "https://www.example.com/en"])
 ```
