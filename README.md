@@ -1,43 +1,45 @@
+**Español** | [English](README.en.md)
+
 # accessibility-scout
 
-The reconnaissance before an accessibility audit: a crawler that maps a site and inventories its components per URL. Give it one URL, and it walks every page inside that URL's scope, recording the presence or absence of **66 element categories** per page in a `.json` report.
+El reconocimiento previo a una auditoría de accesibilidad: un crawler que mapea un sitio y hace un inventario de sus componentes por URL. Le das una URL y recorre todas las páginas dentro del alcance de esa URL, registrando la presencia o ausencia de **66 categorías de elementos** por página en un informe `.json`.
 
-Already know which pages matter? **List mode** (`--only` or `--urls-file`) visits exactly the URLs you give it and discovers nothing, with the same 66 categories and the same report.
+¿Ya sabes qué páginas importan? El **modo lista** (`--only` o `--urls-file`) visita exactamente las URLs que le pasas y no descubre nada más, con las mismas 66 categorías y el mismo informe.
 
-This is not an accessibility auditor. It does not compute scores, WCAG conformance, or PASS/FAIL. It inventories what is there.
+No es un auditor de accesibilidad. No calcula puntuaciones, conformidad WCAG ni PASS/FAIL. Hace inventario de lo que hay.
 
 ---
 
-## What it does
+## Qué hace
 
-1. Takes a base URL and uses it as a **scope floor**, not merely an origin.
-2. Discovers URLs from the rendered DOM, `robots.txt`, and sitemaps.
-3. Drains the queue with no implicit caps.
-4. Writes a `.json` report with one record per page plus a statistics block.
+1. Toma una URL base y la usa como **límite inferior del alcance**, no solo como origen.
+2. Descubre URLs en el DOM renderizado, en `robots.txt` y en los sitemaps.
+3. Vacía la cola sin límites implícitos.
+4. Escribe un informe `.json` con un registro por página y un bloque de estadísticas.
 
-### How scope is defined
+### Cómo se define el alcance
 
-Scope is the full base URL, compared by path segments. This is the part that matters:
+El alcance es la URL base completa, comparada por segmentos de ruta. Esta es la parte importante:
 
-| Base URL | Discovered URL | In scope? |
+| URL base | URL descubierta | ¿Dentro del alcance? |
 | --- | --- | --- |
-| `https://site.com/demo/mars/` | `https://site.com/demo/mars/mars2.html?a=hotels` | Yes |
-| `https://site.com/demo/mars/` | `https://site.com/demo/mars2.html` | No (a sibling, not a child) |
+| `https://site.com/demo/mars/` | `https://site.com/demo/mars/mars2.html?a=hotels` | Sí |
+| `https://site.com/demo/mars/` | `https://site.com/demo/mars2.html` | No (es hermana, no hija) |
 | `https://site.com/demo/mars/` | `https://site.com/other/route` | No |
 | `https://site.com/demo/mars/` | `https://other-site.com/x` | No |
 
-Comparison is segment-based, so `/demo/mars` never captures `/demo/marsx`. **Query strings are preserved**: `?a=hotels`, `?a=cart`, and `?a=mars_map` are distinct pages and are inventoried separately.
+La comparación es por segmentos, así que `/demo/mars` nunca captura `/demo/marsx`. **Las query strings se conservan**: `?a=hotels`, `?a=cart` y `?a=mars_map` son páginas distintas y se inventarían por separado.
 
-> The trailing slash is significant. Starting at `/demo/mars/` makes a relative link `mars2.html?a=x` resolve to `/demo/mars/mars2.html?a=x`. Starting at `/demo/mars` (no slash) resolves it to `/demo/mars2.html`, which falls outside the scope. That is standard relative-URL resolution, not a special case.
+> La barra final importa. Empezar en `/demo/mars/` hace que un enlace relativo `mars2.html?a=x` se resuelva como `/demo/mars/mars2.html?a=x`. Empezar en `/demo/mars` (sin barra) lo resuelve como `/demo/mars2.html`, que queda fuera del alcance. Es la resolución estándar de URLs relativas, no un caso especial.
 
 ---
 
-## Requirements
+## Requisitos
 
-- **Python 3.10 or newer** (required by `playwright>=1.63`; verified on 3.11 and 3.12).
-- Windows, Linux, or macOS.
+- **Python 3.10 o superior** (lo exige `playwright>=1.63`; verificado en 3.11 y 3.12).
+- Windows, Linux o macOS.
 
-## Installation
+## Instalación
 
 ```bash
 git clone https://github.com/ArgTincho89/accessibility-scout.git
@@ -46,138 +48,138 @@ pip install -r requirements.txt
 playwright install chromium
 ```
 
-`playwright install chromium` downloads the browser. It is required on first run.
+`playwright install chromium` descarga el navegador. Es necesario la primera vez.
 
 ---
 
-## Usage
+## Uso
 
-### The basic command
+### El comando básico
 
 ```bash
 python accessibility-scout.py "https://www.example.com/" --output "inventory.json"
 ```
 
-That is the whole interface: **one URL and one output file**. The report lands in `inventory.json`.
+Esa es toda la interfaz: **una URL y un archivo de salida**. El informe queda en `inventory.json`.
 
-On Windows with the Python launcher:
+En Windows con el lanzador de Python:
 
 ```powershell
 py -3.12 .\accessibility-scout.py "https://www.example.com/" --output ".\inventory.json"
 ```
 
-### A real run (bounded, good for a first try)
+### Una ejecución real (acotada, buena para una primera prueba)
 
 ```bash
 python accessibility-scout.py "https://www.helbreathargentina.com/" --output "report.json" --max-pages 20
 ```
 
-### Options
+### Opciones
 
-| Option | Default | Purpose |
+| Opción | Por defecto | Para qué sirve |
 | --- | --- | --- |
-| `--output` | `inventory.json` | Path of the `.json` file to write. |
-| `--depth` | no limit | Crawl mode: how many path segments below the start URL to follow. |
-| `--max-pages` | no cap | Crawl mode: emergency page cap. |
-| `--only` | off | List mode: audit only the URLs given. See [List mode](#list-mode-audit-only-the-urls-you-give-it). |
-| `--urls-file` | none | List mode: read URLs from a `.txt` or `.json` file. Implies `--only`. |
-| `--timeout` | `30000` | Navigation timeout in milliseconds. |
+| `--output` | `inventory.json` | Ruta del archivo `.json` que se escribe. |
+| `--depth` | sin límite | Modo crawl: cuántos segmentos de ruta por debajo de la URL inicial se siguen. |
+| `--max-pages` | sin tope | Modo crawl: tope de páginas de emergencia. |
+| `--only` | desactivado | Modo lista: audita solo las URLs indicadas. Ver [Modo lista](#modo-lista-auditar-solo-las-urls-que-le-pasas). |
+| `--urls-file` | ninguno | Modo lista: lee las URLs de un archivo `.txt` o `.json`. Implica `--only`. |
+| `--timeout` | `30000` | Tiempo máximo de navegación en milisegundos. |
 
-`--max-depth` is accepted as an alias for `--depth`. The report always reports the value under `stats.maxDepth`.
+`--max-depth` se acepta como alias de `--depth`. El informe siempre muestra el valor en `stats.maxDepth`.
 
-Without `--max-pages` the crawler **does not stop on its own**: it drains the queue. The page cap exists for sites that generate an unwieldy URL space and where you want to bound the run.
+Sin `--max-pages` el crawler **no se detiene por su cuenta**: vacía la cola. El tope de páginas existe para sitios que generan un espacio de URLs inabarcable y en los que conviene acotar la ejecución.
 
 ---
 
-## Controlling how deep it goes: `--depth`
+## Controlar la profundidad: `--depth`
 
-`--depth N` means: follow links at most **N path segments below the start URL**. Omit it and every in-scope link is followed.
+`--depth N` significa: seguir enlaces como máximo **N segmentos de ruta por debajo de la URL inicial**. Si se omite, se sigue cualquier enlace dentro del alcance.
 
-Given the start URL `https://example.com/`:
+Con la URL inicial `https://example.com/`:
 
-| Command | Pages inventoried |
+| Comando | Páginas inventariadas |
 | --- | --- |
 | `--depth 0` | `https://example.com/` |
-| `--depth 1` | `/` and `/1` |
+| `--depth 1` | `/` y `/1` |
 | `--depth 2` | `/`, `/1`, `/1/2` |
 | `--depth 4` | `/`, `/1`, `/1/2`, `/1/2/3`, `/1/2/3/4` |
-| *(omitted)* | everything reachable within the scope |
+| *(omitido)* | todo lo alcanzable dentro del alcance |
 
 ```bash
-# First two levels only
+# Solo los dos primeros niveles
 python accessibility-scout.py "https://example.com/" --depth 2 --output "shallow.json"
 ```
 
-### Depth is counted from the start URL, not from the domain root
+### La profundidad se cuenta desde la URL inicial, no desde la raíz del dominio
 
-With a start URL that already has a path, the segments below **that** path are what count:
+Con una URL inicial que ya tiene ruta, lo que cuenta son los segmentos por debajo de **esa** ruta:
 
 ```bash
 python accessibility-scout.py "https://example.com/demo/" --depth 1
 ```
 
-| Depth | Pages inventoried |
+| Profundidad | Páginas inventariadas |
 | --- | --- |
 | `0` | `/demo/` |
 | `1` | `/demo/`, `/demo/1` |
 | `2` | `/demo/`, `/demo/1`, `/demo/1/2` |
 
-### How the limit reports itself
+### Cómo se refleja el límite en el informe
 
-`--depth` prunes at the boundary, not across whole subtrees. With `--depth 2` on a chain that continues to `/1/2/3/4`:
+`--depth` poda en la frontera, no subárboles enteros. Con `--depth 2` sobre una cadena que continúa hasta `/1/2/3/4`:
 
-| Statistic | Value | Meaning |
+| Estadística | Valor | Significado |
 | --- | --- | --- |
-| `pages` | 3 records | `/`, `/1`, `/1/2` were inventoried. |
-| `stats.discovered` | 4 | `/1/2/3` was seen and rejected. |
-| `stats.depthSuppressed` | 1 | Only the boundary counts. `/1/2/3/4` is never discovered, because its parent was never crawled. |
-| `stats.pending` | 0 | Nothing was left queued. |
-| `stats.truncated` | `true` | The depth limit stopped the run. |
-| `stats.complete` | `false` | There is unexplored territory. |
+| `pages` | 3 registros | Se inventariaron `/`, `/1` y `/1/2`. |
+| `stats.discovered` | 4 | `/1/2/3` se vio y se descartó. |
+| `stats.depthSuppressed` | 1 | Solo cuenta la frontera. `/1/2/3/4` nunca se descubre, porque su padre nunca se recorrió. |
+| `stats.pending` | 0 | No quedó nada en cola. |
+| `stats.truncated` | `true` | El límite de profundidad detuvo la ejecución. |
+| `stats.complete` | `false` | Hay territorio sin explorar. |
 
-So `depthSuppressed` is a frontier count, not a count of everything below it. If you need to know how much is left, compare `stats.discovered` against the number of `pages` records.
+Así que `depthSuppressed` cuenta la frontera, no todo lo que hay por debajo. Para saber cuánto queda, compara `stats.discovered` con el número de registros de `pages`.
 
 ---
 
-## List mode: audit only the URLs you give it
+## Modo lista: auditar solo las URLs que le pasas
 
-`--only` turns the crawler off. The run visits exactly the URLs on the command line, in that order, and nothing else: no link following, no `robots.txt`, no sitemaps. A page with five hundred links yields one record.
+`--only` apaga el crawler. La ejecución visita exactamente las URLs de la línea de comandos, en ese orden, y nada más: no sigue enlaces, no lee `robots.txt` ni sitemaps. Una página con quinientos enlaces produce un solo registro.
 
 ```bash
 python accessibility-scout.py --only "https://www.example.com/" "https://www.example.com/en/contact" --output "audit.json"
 ```
 
-`--urls-file` reads the list from a file and implies `--only`. Positional URLs and the file are combined, positional first. Duplicates collapse to their first occurrence.
+`--urls-file` lee la lista de un archivo e implica `--only`. Las URLs posicionales y las del archivo se combinan, primero las posicionales. Los duplicados se reducen a su primera aparición.
 
 ```bash
 python accessibility-scout.py --urls-file "urls.txt" --output "audit.json"
 ```
 
-| File | Format |
+| Archivo | Formato |
 | --- | --- |
-| `.txt` | One URL per line. Blank lines and lines starting with `#` are skipped. |
-| `.json` | A bare array of strings, or an object with a `urls` (or `requestedUrls`) array, so a previous report can be fed back in. |
+| `.txt` | Una URL por línea. Se saltan las líneas vacías y las que empiezan por `#`. |
+| `.json` | Un array de cadenas, o un objeto con un array `urls` (o `requestedUrls`), para poder reutilizar un informe anterior como entrada. |
 
-A malformed list file stops the run with exit code `1` and a minimal report, rather than silently auditing less than you asked for. A single unusable entry (`mailto:`, a typo) does not: it becomes an `agent-check` record with `Requested URL is not a valid HTTP or HTTPS URL.` and the rest of the list is still audited.
+Un archivo de lista mal formado detiene la ejecución con código de salida `1` y un informe mínimo, en lugar de auditar en silencio menos de lo pedido. Una sola entrada inutilizable (`mailto:`, una errata) no la detiene: se convierte en un registro `agent-check` con `Requested URL is not a valid HTTP or HTTPS URL.` y el resto de la lista se audita igualmente.
 
-What changes compared with crawl mode:
+Qué cambia respecto al modo crawl:
 
-| | Crawl mode | List mode |
+| | Modo crawl | Modo lista |
 | --- | --- | --- |
-| Input | One start URL | Any number of URLs |
-| Discovery | Links, `robots.txt`, sitemaps | **None** |
-| `--depth` / `--max-pages` | Supported | Rejected |
-| Redirects | Same origin and inside the scope only | Followed across origins (up to 10 hops); the record is keyed by the final URL |
-| Client-side navigation away from the page | Not applicable | Aborted and reported as `Unexpected main-frame navigation was blocked.` |
-| Report | — | Adds `requestedUrls`, the authoritative list of what was asked for, in order |
+| Entrada | Una URL inicial | Cualquier número de URLs |
+| Descubrimiento | Enlaces, `robots.txt`, sitemaps | **Ninguno** |
+| `--depth` / `--max-pages` | Soportados | Rechazados |
+| Redirecciones | Solo mismo origen y dentro del alcance | Se siguen entre orígenes (hasta 10 saltos); el registro usa la URL final |
+| Navegación del lado del cliente fuera de la página | No aplica | Se aborta y se informa como `Unexpected main-frame navigation was blocked.` |
+| Informe | — | Añade `requestedUrls`, la lista de referencia de lo que se pidió, en orden |
 
-The stats key set is identical in both modes. In list mode `maxPages`, `maxDepth` are always `null`, `pending` and `depthSuppressed` are always `0`, `issues` is always `[]`, and `truncated` is `true` only when the browser-recovery budget ran out. Compare `discovered` with `processed` to see which requested URLs were never reached.
+Las claves de las estadísticas son idénticas en los dos modos. En modo lista, `maxPages` y `maxDepth` son siempre `null`, `pending` y `depthSuppressed` son siempre `0`, `issues` es siempre `[]`, y `truncated` es `true` solo cuando se agotó el presupuesto de recuperación del navegador. Compara `discovered` con `processed` para ver qué URLs pedidas no se llegaron a visitar.
 
 ---
 
-## The `.json` report
+## El informe `.json`
 
-### Structure
+### Estructura
 
 ```json
 {
@@ -188,7 +190,7 @@ The stats key set is identical in both modes. In list mode `maxPages`, `maxDepth
 }
 ```
 
-### An inventoried page (2xx response)
+### Una página inventariada (respuesta 2xx)
 
 ```json
 {
@@ -205,11 +207,11 @@ The stats key set is identical in both modes. In list mode `maxPages`, `maxDepth
 }
 ```
 
-`elements` always contains **exactly the 66 keys**, always present, always `true` or `false`. There are no scores and no severity levels: this is a presence inventory.
+`elements` contiene siempre **exactamente las 66 claves**, siempre presentes, siempre `true` o `false`. No hay puntuaciones ni niveles de severidad: es un inventario de presencia.
 
-### A page that could not be inventoried
+### Una página que no se pudo inventariar
 
-When a page cannot be inventoried, nothing is fabricated. It is flagged for manual review:
+Cuando una página no se puede inventariar, no se inventa nada. Se marca para revisión manual:
 
 ```json
 {
@@ -220,15 +222,15 @@ When a page cannot be inventoried, nothing is fabricated. It is flagged for manu
 }
 ```
 
-| Field | Meaning |
+| Campo | Significado |
 | --- | --- |
-| `statusCode` | Present only when an HTTP response was received. |
-| `action` | Always `agent-check`: needs a manual check or an authenticated session. |
-| `error` | A fixed, sanitized reason. Never contains internal data. |
+| `statusCode` | Solo aparece si se recibió una respuesta HTTP. |
+| `action` | Siempre `agent-check`: necesita una revisión manual o una sesión autenticada. |
+| `error` | Un motivo fijo y saneado. Nunca contiene datos internos. |
 
-The set of possible reasons is closed and readable: `HTTP <code>`, `off-origin redirect was blocked.`, `Redirect outside the crawl path was blocked.`, `Redirect loop was blocked.`, `Document exceeded the size limit.`, `Browser closed unexpectedly.`, `Request timed out.`, `Network request failed.`
+El conjunto de motivos posibles es cerrado y legible: `HTTP <code>`, `off-origin redirect was blocked.`, `Redirect outside the crawl path was blocked.`, `Redirect loop was blocked.`, `Document exceeded the size limit.`, `Browser closed unexpectedly.`, `Request timed out.`, `Network request failed.`
 
-### Statistics
+### Estadísticas
 
 ```json
 {
@@ -250,25 +252,25 @@ The set of possible reasons is closed and readable: `HTTP <code>`, `off-origin r
 }
 ```
 
-| Key | Meaning |
+| Clave | Significado |
 | --- | --- |
-| `discovered` | Unique URLs found inside the scope. |
-| `processed` | URLs the crawler attempted to inventory. |
-| `failed` | Pages left as `agent-check`. |
-| `pending` | URLs still queued at the end. `0` means the queue was drained. |
-| `complete` | `true` only when nothing is pending and nothing failed. |
-| `truncated` | `true` if the run was cut short by a cap or by exhausting the recovery budget. |
-| `stopReason` | Why the run stopped, if it did. `null` on a normal finish. |
-| `browserLosses` / `browserRecoveries` | How many times the browser died and how many were recovered. |
-| `teardownFailures` | Browser or context closes that failed. They do not affect the result. |
+| `discovered` | URLs únicas encontradas dentro del alcance. |
+| `processed` | URLs que el crawler intentó inventariar. |
+| `failed` | Páginas que quedaron como `agent-check`. |
+| `pending` | URLs que seguían en cola al final. `0` significa que la cola se vació. |
+| `complete` | `true` solo si no queda nada pendiente y nada falló. |
+| `truncated` | `true` si la ejecución se cortó por un tope o por agotar el presupuesto de recuperación. |
+| `stopReason` | Por qué se detuvo la ejecución, si se detuvo. `null` en un final normal. |
+| `browserLosses` / `browserRecoveries` | Cuántas veces murió el navegador y cuántas se recuperó. |
+| `teardownFailures` | Cierres del navegador o del contexto que fallaron. No afectan al resultado. |
 
-**`complete: false` does not always mean something broke.** If any page returned 404, `complete` is `false` because there are `agent-check` records awaiting manual review. To know whether exploration actually finished, look at `pending` and `truncated`.
+**`complete: false` no siempre significa que algo se rompió.** Si alguna página devolvió 404, `complete` es `false` porque hay registros `agent-check` pendientes de revisión manual. Para saber si la exploración terminó de verdad, mira `pending` y `truncated`.
 
 ---
 
-## `elementUrls`: find an element without reading every page
+## `elementUrls`: encontrar un elemento sin leer todas las páginas
 
-The last section of the report is a reverse index. Instead of walking `pages` to answer "where are the images", read one key:
+La última sección del informe es un índice inverso. En lugar de recorrer `pages` para responder "dónde están las imágenes", se lee una sola clave:
 
 ```json
 "elementUrls": {
@@ -282,14 +284,14 @@ The last section of the report is a reverse index. Instead of walking `pages` to
 }
 ```
 
-| Rule | Behaviour |
+| Regla | Comportamiento |
 | --- | --- |
-| Only elements that were `true` somewhere get a key. | If `"canvas"` is absent, `canvas` was false on every inventoried page. The key's presence is itself the evidence. |
-| `agent-check` pages never appear. | The index answers "where was this seen", not "where was it missing". An un-inventoried page is not listed under anything. |
-| URLs are sorted, and so are the keys. | Two runs over the same pages produce byte-identical output, so reports diff cleanly. |
-| No empty lists. | A key always has at least one URL. |
+| Solo tienen clave los elementos que fueron `true` en alguna página. | Si falta `"canvas"`, `canvas` fue false en todas las páginas inventariadas. La presencia de la clave ya es la evidencia. |
+| Las páginas `agent-check` nunca aparecen. | El índice responde "dónde se vio esto", no "dónde faltaba". Una página sin inventariar no aparece bajo ninguna clave. |
+| Las URLs están ordenadas, y las claves también. | Dos ejecuciones sobre las mismas páginas producen una salida idéntica byte a byte, así que los informes se comparan sin ruido. |
+| No hay listas vacías. | Una clave siempre tiene al menos una URL. |
 
-From a report you can go straight to the answer:
+Desde un informe se va directo a la respuesta:
 
 ```python
 import json
@@ -301,83 +303,83 @@ for url in index.get("images", []):
     print("has images:", url)
 ```
 
-On a real 3-page run this section held 16 of the 66 keys; the other 50 were `false` everywhere and therefore absent, which is why the section stays small even when the site is large.
+En una ejecución real de 3 páginas, esta sección tenía 16 de las 66 claves; las otras 50 eran `false` en todas partes y por eso no aparecían, que es por lo que la sección se mantiene pequeña aunque el sitio sea grande.
 
 ---
 
-## The 66 categories
+## Las 66 categorías
 
-**Links and navigation:** `links`, `internalLinks`, `externalLinks`, `navigation`
+**Enlaces y navegación:** `links`, `internalLinks`, `externalLinks`, `navigation`
 
-**Images and media:** `media`, `images`, `picture`, `svg`, `canvas`, `video`, `audio`, `mediaSources`, `track`, `mediaTracks`
+**Imágenes y multimedia:** `media`, `images`, `picture`, `svg`, `canvas`, `video`, `audio`, `mediaSources`, `track`, `mediaTracks`
 
-**Embeds:** `iframes`, `objects`, `embeds`, `embeddedContent`
+**Contenido incrustado:** `iframes`, `objects`, `embeds`, `embeddedContent`
 
-**Headings:** `headings`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`
+**Encabezados:** `headings`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`
 
-**Forms:** `forms`, `formControls`, `inputs`, `textareas`, `selects`, `buttons`, `labels`, `fieldsets`
+**Formularios:** `forms`, `formControls`, `inputs`, `textareas`, `selects`, `buttons`, `labels`, `fieldsets`
 
-**Tables:** `tables`, `tableHeaders`, `tableCaption`
+**Tablas:** `tables`, `tableHeaders`, `tableCaption`
 
-**Lists:** `lists`, `orderedLists`, `unorderedLists`, `descriptionLists`, `listItems`
+**Listas:** `lists`, `orderedLists`, `unorderedLists`, `descriptionLists`, `listItems`
 
-**Landmarks and structure:** `landmarks`, `header`, `nav`, `main`, `footer`, `aside`, `section`, `article`
+**Landmarks y estructura:** `landmarks`, `header`, `nav`, `main`, `footer`, `aside`, `section`, `article`
 
-**ARIA and interactivity:** `aria`, `roles`, `interactiveElements`, `tabindex`, `dialogs`, `details`, `summary`
+**ARIA e interactividad:** `aria`, `roles`, `interactiveElements`, `tabindex`, `dialogs`, `details`, `summary`
 
-**Content:** `paragraphs`, `time`, `abbr`, `mark`
+**Contenido:** `paragraphs`, `time`, `abbr`, `mark`
 
-**Other:** `languageAttributes`, `contentEditable`, `customElements`, `shadowDom`
-
----
-
-## Behaviour worth knowing
-
-### It only discovers, it never interacts
-
-The crawler is **passive**. It extracts `a[href]`, `area[href]`, and `[role="link"][href]`, and nothing else.
-
-- It **does not click** any control.
-- It **does not submit** forms.
-- It **does not type** anything.
-- It **does not** attempt to log in or bypass authentication.
-
-This is deliberate. A crawler that clicks can trigger real actions on a production site. If you need genuine auditing, run this in a controlled environment.
-
-That is also why pages behind a login, a VPN, or an authenticated session come back as `agent-check`: the crawler cannot get through them on its own. Manage the session from your agent before running it.
-
-### It is not an accessibility auditor
-
-It reports element presence, not conformance. If you need a WCAG evaluation, a contrast report, or a list of violations, treat this report as the **input**: it tells you where structure exists and where it does not.
-
-### Safety and stability
-
-- **TLS is never disabled.** The crawler sets `NODE_USE_SYSTEM_CA=1` only while Playwright is running, so Chrome trusts the operating system certificate store (useful behind a corporate proxy or with internal certificates), and restores the previous value afterwards.
-- **Errors are sanitized.** Call logs, cookies, headers, and tokens are never stored. Report reasons are fixed strings.
-- **Media subresources are aborted** (video and audio). They are not needed to inventory the DOM and they are the usual cause of memory exhaustion on embed-heavy pages. Images, scripts, styles, and fonts still load, so the DOM renders normally.
-- **Documents larger than 10 MB are not buffered.** They are marked `agent-check` instead of risking the process.
-- **If the browser dies, the crawler recovers.** It relaunches up to 3 times and resumes the queue where it stopped. Already-inventoried work is never lost: the report is always written, even when a run ends badly.
-
-### Origin and ports
-
-Only the same origin is followed (same scheme, host, and effective port). Redirects to another origin are blocked and recorded.
+**Otros:** `languageAttributes`, `contentEditable`, `customElements`, `shadowDom`
 
 ---
 
-## Project layout
+## Comportamiento que conviene conocer
+
+### Solo descubre, nunca interactúa
+
+El crawler es **pasivo**. Extrae `a[href]`, `area[href]` y `[role="link"][href]`, y nada más.
+
+- **No hace clic** en ningún control.
+- **No envía** formularios.
+- **No escribe** nada.
+- **No** intenta iniciar sesión ni saltarse la autenticación.
+
+Es deliberado. Un crawler que hace clic puede disparar acciones reales en un sitio en producción. Para una auditoría de verdad, ejecútalo en un entorno controlado.
+
+Por eso también las páginas detrás de un login, una VPN o una sesión autenticada vuelven como `agent-check`: el crawler no puede atravesarlas por su cuenta. Gestiona la sesión desde tu agente antes de ejecutarlo.
+
+### No es un auditor de accesibilidad
+
+Informa de la presencia de elementos, no de la conformidad. Si necesitas una evaluación WCAG, un informe de contraste o una lista de incumplimientos, usa este informe como **entrada**: te dice dónde hay estructura y dónde no.
+
+### Seguridad y estabilidad
+
+- **TLS nunca se desactiva.** El crawler define `NODE_USE_SYSTEM_CA=1` solo mientras Playwright está en marcha, para que Chrome confíe en el almacén de certificados del sistema operativo (útil detrás de un proxy corporativo o con certificados internos), y después restaura el valor anterior.
+- **Los errores se sanean.** Nunca se guardan call logs, cookies, cabeceras ni tokens. Los motivos del informe son cadenas fijas.
+- **Los subrecursos multimedia se abortan** (vídeo y audio). No hacen falta para inventariar el DOM y son la causa habitual de agotamiento de memoria en páginas con muchos contenidos incrustados. Imágenes, scripts, estilos y fuentes se siguen cargando, así que el DOM se renderiza con normalidad.
+- **Los documentos de más de 10 MB no se cargan en memoria.** Se marcan como `agent-check` en lugar de poner en riesgo el proceso.
+- **Si el navegador muere, el crawler se recupera.** Lo relanza hasta 3 veces y retoma la cola donde se quedó. Lo ya inventariado nunca se pierde: el informe siempre se escribe, aunque la ejecución termine mal.
+
+### Origen y puertos
+
+Solo se sigue el mismo origen (mismo esquema, host y puerto efectivo). Las redirecciones a otro origen se bloquean y se registran.
+
+---
+
+## Estructura del proyecto
 
 ```
 accessibility-scout/
-├── accessibility-scout.py # entrypoint
+├── accessibility-scout.py # punto de entrada
 ├── accessibility_scout/
-│   ├── cli.py            # arguments and JSON output
-│   ├── crawl.py          # crawl mode: queue, scope, redirects, recovery
-│   ├── url_list.py       # list mode: explicit URLs, no discovery
-│   ├── inventory.py      # the 66 categories
-│   └── urls.py           # normalization and scope comparison
+│   ├── cli.py            # argumentos y salida JSON
+│   ├── crawl.py          # modo crawl: cola, alcance, redirecciones, recuperación
+│   ├── url_list.py       # modo lista: URLs explícitas, sin descubrimiento
+│   ├── inventory.py      # las 66 categorías
+│   └── urls.py           # normalización y comparación de alcance
 ├── tests/
-│   ├── test_crawler.py   # crawl mode
-│   └── test_url_list.py  # list mode
+│   ├── test_crawler.py   # modo crawl
+│   └── test_url_list.py  # modo lista
 ├── requirements.txt
 └── .gitignore
 ```
@@ -388,9 +390,9 @@ accessibility-scout/
 python -m unittest discover -s tests
 ```
 
-All 121 tests run against a local server and never touch a public site.
+Los 121 tests se ejecutan contra un servidor local y nunca tocan un sitio público.
 
-## Use as a library
+## Uso como librería
 
 ```python
 from accessibility_scout import crawl_site
@@ -401,7 +403,7 @@ for page in result["pages"]:
         print(page["url"], page["elements"]["h1"])
 ```
 
-List mode is `audit_urls`:
+El modo lista es `audit_urls`:
 
 ```python
 from accessibility_scout import audit_urls
@@ -409,6 +411,6 @@ from accessibility_scout import audit_urls
 result = audit_urls(["https://www.example.com/", "https://www.example.com/en"])
 ```
 
-## License
+## Licencia
 
-[MIT](LICENSE). Use it, modify it, ship it commercially, just keep the notice.
+[MIT](LICENSE). Úsalo, modifícalo y distribúyelo comercialmente; solo conserva el aviso.
